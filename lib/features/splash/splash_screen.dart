@@ -4,6 +4,7 @@ import 'package:savefood/core/theme/app_typography.dart';
 import 'package:savefood/core/network/token_storage.dart';
 import 'package:savefood/features/authentication/auth_service.dart';
 import 'package:savefood/features/onboarding/onboarding_screen.dart';
+import 'package:savefood/features/admin/admin_main_screen.dart';
 import 'package:savefood/features/customer/customer_main_screen.dart';
 import 'package:savefood/features/merchant/merchant_main_screen.dart';
 
@@ -57,7 +58,9 @@ class _SplashScreenState extends State<SplashScreen>
       final user = await AuthService().getUser();
       if (user != null && mounted) {
         Widget destination;
-        if (user.isMerchant) {
+        if (user.isAdmin) {
+          destination = const AdminMainScreen();
+        } else if (user.isMerchant) {
           destination = const MerchantMainScreen();
         } else {
           destination = const CustomerMainScreen();
