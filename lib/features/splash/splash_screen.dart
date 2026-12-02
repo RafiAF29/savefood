@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:savefood/core/constants/app_colors.dart';
 import 'package:savefood/core/theme/app_typography.dart';
@@ -20,6 +21,7 @@ class _SplashScreenState extends State<SplashScreen>
   late AnimationController _controller;
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
+  Timer? _navigationTimer;
 
   @override
   void initState() {
@@ -44,11 +46,13 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     _controller.forward();
-    _checkAuthAndNavigate();
+    _navigationTimer = Timer(
+      const Duration(milliseconds: 2500),
+      _checkAuthAndNavigate,
+    );
   }
 
   Future<void> _checkAuthAndNavigate() async {
-    await Future.delayed(const Duration(milliseconds: 2500));
     if (!mounted) return;
 
     final hasToken = await TokenStorage.hasToken();
@@ -87,6 +91,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
+    _navigationTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }

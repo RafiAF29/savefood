@@ -143,26 +143,32 @@ class FoodCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   // Prices
-                  Row(
-                    children: [
-                      Text(
-                        PriceFormatter.format(discountedPrice),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.forestGreen,
-                        ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        children: [
+                          Text(
+                            PriceFormatter.format(discountedPrice),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.forestGreen,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            PriceFormatter.format(originalPrice),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppColors.secondaryText,
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        PriceFormatter.format(originalPrice),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.secondaryText,
-                          decoration: TextDecoration.lineThrough,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                   const SizedBox(height: 6),
                   // Stock
