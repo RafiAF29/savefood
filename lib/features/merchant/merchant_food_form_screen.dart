@@ -312,16 +312,14 @@ class _MerchantFoodFormScreenState extends State<MerchantFoodFormScreen> {
         backgroundColor: AppColors.forestGreen,
         foregroundColor: Colors.white,
       ),
-      body: GestureDetector(
-        onTap: () => FocusScope.of(context).unfocus(),
-        behavior: HitTestBehavior.translucent,
-        child: _isCategoriesLoading
-            ? const Center(
-                child: CircularProgressIndicator(color: AppColors.forestGreen),
-              )
-            : SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Form(
+      body: _isCategoriesLoading
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.forestGreen),
+            )
+          : SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.all(24),
+              child: Form(
                   key: _formKey,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -462,7 +460,6 @@ class _MerchantFoodFormScreenState extends State<MerchantFoodFormScreen> {
                   ),
                 ),
               ),
-      ),
     );
   }
 
