@@ -5,9 +5,14 @@ class OrderModel {
   final int merchantId;
   final String status;
   final double totalAmount;
+  final String paymentMethod;
+  final String paymentStatus;
+  final String? paymentProof;
+  final DateTime? paymentSubmittedAt;
   final String? notes;
   final String? rejectionReason;
   final DateTime? pickupTime;
+  final String? pickupCode;
   final DateTime createdAt;
   final List<OrderItemModel> items;
   final OrderUserInfo? merchant;
@@ -20,9 +25,14 @@ class OrderModel {
     required this.merchantId,
     required this.status,
     required this.totalAmount,
+    this.paymentMethod = 'cod',
+    this.paymentStatus = 'pay_at_pickup',
+    this.paymentProof,
+    this.paymentSubmittedAt,
     this.notes,
     this.rejectionReason,
     this.pickupTime,
+    this.pickupCode,
     required this.createdAt,
     required this.items,
     this.merchant,
@@ -31,6 +41,7 @@ class OrderModel {
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
     final itemsList = json['items'] as List? ?? [];
+    final method = json['payment_method'] ?? 'cod';
     return OrderModel(
       id: json['id'],
       orderNumber: json['order_number'],
@@ -38,11 +49,19 @@ class OrderModel {
       merchantId: json['merchant_id'],
       status: json['status'],
       totalAmount: double.parse(json['total_amount'].toString()),
+      paymentMethod: method,
+      paymentStatus:
+          json['payment_status'] ?? (method == 'qris' ? 'unpaid' : 'pay_at_pickup'),
+      paymentProof: json['payment_proof'],
+      paymentSubmittedAt: json['payment_submitted_at'] != null
+          ? DateTime.parse(json['payment_submitted_at'])
+          : null,
       notes: json['notes'],
       rejectionReason: json['rejection_reason'],
       pickupTime: json['pickup_time'] != null
           ? DateTime.parse(json['pickup_time'])
           : null,
+      pickupCode: json['pickup_code'],
       createdAt: DateTime.parse(json['created_at']),
       items: itemsList.map((i) => OrderItemModel.fromJson(i)).toList(),
       merchant: json['merchant'] != null
@@ -52,6 +71,27 @@ class OrderModel {
           ? OrderUserInfo.fromJson(json['customer'])
           : null,
     );
+  }
+
+  bool get isQris => paymentMethod == 'qris';
+  bool get isCod => paymentMethod == 'cod';
+  bool get hasPaymentProof => paymentProof != null && paymentProof!.isNotEmpty;
+
+  String get paymentMethodLabel => isQris ? 'QRIS' : 'Cash (COD Pickup)';
+
+  String get paymentStatusLabel {
+    switch (paymentStatus) {
+      case 'unpaid':
+        return 'Waiting Payment';
+      case 'waiting_verification':
+        return 'Waiting Merchant Confirmation';
+      case 'paid':
+        return 'Paid';
+      case 'pay_at_pickup':
+        return 'Pay at Pickup';
+      default:
+        return paymentStatus;
+    }
   }
 
   String get statusLabel {
@@ -75,6 +115,9 @@ class OrderModel {
 
   bool get canCancel => status == 'pending';
   bool get isActive => ['pending', 'accepted', 'ready'].contains(status);
+  bool get hasPickupBarcode =>
+      (status == 'accepted' || status == 'ready') &&
+      (pickupCode != null && pickupCode!.isNotEmpty);
 }
 
 class OrderItemModel {

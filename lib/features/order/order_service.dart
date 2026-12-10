@@ -7,16 +7,29 @@ class OrderService {
   // Customer: place order
   Future<OrderModel> placeOrder({
     required List<Map<String, dynamic>> items,
+    String paymentMethod = 'cod',
     String? notes,
   }) async {
     final body = <String, dynamic>{
       'items': items,
+      'payment_method': paymentMethod,
     };
     if (notes != null && notes.isNotEmpty) {
       body['notes'] = notes;
     }
 
     final response = await _api.post('/customer/orders', body: body, auth: true);
+    return OrderModel.fromJson(response['order']);
+  }
+
+  // Customer: upload QRIS payment proof
+  Future<OrderModel> uploadPaymentProof(int orderId, String filePath) async {
+    final response = await _api.multipart(
+      '/customer/orders/$orderId/payment-proof',
+      fields: {},
+      filePath: filePath,
+      fileField: 'payment_proof',
+    );
     return OrderModel.fromJson(response['order']);
   }
 

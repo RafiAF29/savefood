@@ -1,4 +1,5 @@
 import 'package:savefood/core/network/api_client.dart';
+import 'package:savefood/shared/models/feedback_model.dart';
 import 'package:savefood/shared/models/food_model.dart';
 import 'package:savefood/shared/models/order_model.dart';
 import 'package:savefood/shared/models/user_model.dart';
@@ -15,6 +16,8 @@ class AdminStats {
   final int pendingOrders;
   final int completedOrders;
   final double totalRevenue;
+  final int pendingReports;
+  final int totalReports;
 
   AdminStats({
     required this.totalUsers,
@@ -28,6 +31,8 @@ class AdminStats {
     required this.pendingOrders,
     required this.completedOrders,
     required this.totalRevenue,
+    this.pendingReports = 0,
+    this.totalReports = 0,
   });
 
   factory AdminStats.fromJson(Map<String, dynamic> json) {
@@ -43,6 +48,8 @@ class AdminStats {
       pendingOrders: json['pending_orders'] ?? 0,
       completedOrders: json['completed_orders'] ?? 0,
       totalRevenue: double.tryParse(json['total_revenue'].toString()) ?? 0,
+      pendingReports: json['pending_reports'] ?? 0,
+      totalReports: json['total_reports'] ?? 0,
     );
   }
 }
@@ -157,5 +164,31 @@ class AdminService {
     final response = await _api.get(endpoint, auth: true);
     final List list = response['orders'] ?? [];
     return list.map((o) => OrderModel.fromJson(o)).toList();
+  }
+
+  Future<List<MerchantReportModel>> getReports({String? status}) async {
+    var endpoint = '/admin/reports';
+    if (status != null && status.isNotEmpty) {
+      endpoint += '?status=$status';
+    }
+
+    final response = await _api.get(endpoint, auth: true);
+    final List list = response['reports'] ?? [];
+    return list.map((r) => MerchantReportModel.fromJson(r)).toList();
+  }
+
+  Future<MerchantReportModel> updateReportStatus(
+    int id, {
+    required String status,
+    String? adminNotes,
+  }) async {
+    final body = <String, dynamic>{'status': status};
+    if (adminNotes != null && adminNotes.trim().isNotEmpty) {
+      body['admin_notes'] = adminNotes.trim();
+    }
+
+    final response =
+        await _api.patch('/admin/reports/$id', body: body, auth: true);
+    return MerchantReportModel.fromJson(response['report']);
   }
 }

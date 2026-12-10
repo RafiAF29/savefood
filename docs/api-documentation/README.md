@@ -17,6 +17,7 @@ Dokumentasi lengkap REST API **SaveFood** (Laravel 13 + Sanctum).
 | `POST` | `/api/login` | Public | - | Login dan dapatkan Sanctum token |
 | `POST` | `/api/logout` | Bearer | Any | Hapus access token aktif |
 | `GET` | `/api/user` | Bearer | Any | Ambil profil user yang sedang login |
+| `PUT` | `/api/user/profile` | Bearer | Any | Perbarui nama dan nomor telepon user |
 
 ### `POST /api/register`
 ```json
@@ -44,19 +45,27 @@ Dokumentasi lengkap REST API **SaveFood** (Laravel 13 + Sanctum).
 | `GET` | `/api/foods` | `search`, `category_id`, `page` | Daftar makanan aktif (`is_active = true`, `stock > 0`, belum expired) |
 | `GET` | `/api/foods/featured` | - | Maksimal 10 makanan dengan persentase diskon terbesar |
 | `GET` | `/api/foods/{id}` | - | Detail lengkap makanan termasuk `discount_percentage` dan `is_expired` |
+| `GET` | `/api/merchants/{id}` | - | Profil publik merchant, rating rata-rata, daftar makanan aktif, dan ulasan |
+| `GET` | `/api/merchants/{id}/reviews` | - | Daftar ulasan untuk merchant tertentu |
 
 ---
 
-## 3. Customer Orders (`role:customer`)
+## 3. Customer (`role:customer`)
 
 Semua endpoint membutuhkan `Authorization: Bearer <token>` dengan role `customer`.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `POST` | `/api/customer/orders` | Membuat order baru (mengurangi stok dalam transaksi DB) |
+| `POST` | `/api/customer/orders` | Membuat order baru dengan `payment_method` (`qris` / `cod`) |
 | `GET` | `/api/customer/orders` | Daftar order milik customer (filter opsional `?status=`) |
-| `GET` | `/api/customer/orders/{id}` | Detail satu order milik customer |
+| `GET` | `/api/customer/orders/{id}` | Detail satu order milik customer (termasuk `pickup_code` setelah ACC) |
+| `POST` | `/api/customer/orders/{id}/payment-proof` | Upload foto bukti pembayaran QRIS (multipart `payment_proof`) |
 | `PATCH` | `/api/customer/orders/{id}/cancel` | Membatalkan order berstatus `pending` & mengembalikan stok |
+| `GET` | `/api/customer/favorites` | Daftar makanan & merchant favorit |
+| `POST` | `/api/customer/favorites/foods/{foodId}` | Toggle favorit makanan |
+| `POST` | `/api/customer/favorites/merchants/{merchantId}` | Toggle favorit merchant |
+| `POST` | `/api/customer/merchants/{id}/reviews` | Kirim ulasan & rating (1–5) untuk merchant |
+| `POST` | `/api/customer/merchants/{id}/reports` | Laporkan merchant (`reason`, `description`) ke Admin |
 
 ### `POST /api/customer/orders`
 ```json
@@ -67,6 +76,7 @@ Semua endpoint membutuhkan `Authorization: Bearer <token>` dengan role `customer
       "quantity": 2
     }
   ],
+  "payment_method": "qris",
   "notes": "Ambil jam 4 sore"
 }
 ```
@@ -94,12 +104,13 @@ Semua endpoint membutuhkan `Authorization: Bearer <token>` dengan role `merchant
 | `PATCH` | `/api/merchant/foods/{id}/toggle` | JSON | Toggle aktif/nonaktif listing |
 | `DELETE` | `/api/merchant/foods/{id}` | JSON | Hapus listing dan gambar terkait |
 
-### Merchant Orders
+### Merchant Orders & Reviews
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/api/merchant/orders` | Daftar order masuk (filter opsional `?status=`) |
 | `GET` | `/api/merchant/orders/{id}` | Detail satu order masuk |
 | `PATCH` | `/api/merchant/orders/{id}/status` | Update status: `accepted`, `ready`, `picked_up`, atau `rejected` |
+| `GET` | `/api/merchant/reviews` | Daftar ulasan & rata-rata rating dari customer |
 
 #### Valid Order Status Transitions
 - `pending` -> `accepted` atau `rejected` (`rejection_reason` wajib jika `rejected`; stok dikembalikan)
@@ -123,6 +134,8 @@ Semua endpoint membutuhkan `Authorization: Bearer <token>` dengan role `admin`.
 | `PATCH` | `/api/admin/foods/{id}/toggle` | - | Moderasi: sembunyikan/aktifkan listing |
 | `DELETE` | `/api/admin/foods/{id}` | - | Moderasi: hapus permanen listing |
 | `GET` | `/api/admin/orders` | `?status=` | Pantau seluruh order platform |
+| `GET` | `/api/admin/reports` | `?status=` | Daftar laporan merchant beserta identitas customer pelapor & merchant terlapor |
+| `PATCH` | `/api/admin/reports/{id}` | `{"status":"resolved","admin_notes":"..."}` | Perbarui keputusan review admin atas laporan merchant |
 
 ---
 

@@ -1,5 +1,10 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:savefood/core/constants/api_constants.dart';
 import 'package:savefood/core/constants/app_colors.dart';
+import 'package:savefood/features/merchant/merchant_public_screen.dart';
 import 'package:savefood/features/order/order_service.dart';
 import 'package:savefood/shared/models/order_model.dart';
 import 'package:savefood/shared/widgets/food_card.dart';
@@ -22,6 +27,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   final OrderService _service = OrderService();
   OrderModel? _order;
   bool _isLoading = true;
+  bool _isUploadingProof = false;
+  String? _selectedProofPath;
   String? _error;
 
   @override
@@ -40,11 +47,53 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       final order = widget.isCustomer
           ? await _service.getCustomerOrderDetail(widget.orderId)
           : await _service.getMerchantOrderDetail(widget.orderId);
+      if (!mounted) return;
       setState(() => _order = order);
     } catch (e) {
+      if (!mounted) return;
       setState(() => _error = e.toString());
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _pickAndUploadPaymentProof() async {
+    final picker = ImagePicker();
+    final image = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1280,
+      maxHeight: 1280,
+      imageQuality: 85,
+    );
+
+    if (image == null) return;
+
+    setState(() {
+      _selectedProofPath = image.path;
+      _isUploadingProof = true;
+    });
+
+    try {
+      final updatedOrder =
+          await _service.uploadPaymentProof(widget.orderId, image.path);
+      if (!mounted) return;
+      setState(() {
+        _order = updatedOrder;
+        _isUploadingProof = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Payment proof uploaded! Waiting for merchant to accept order.'),
+          backgroundColor: AppColors.forestGreen,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isUploadingProof = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Upload failed: $e')),
+      );
     }
   }
 
@@ -61,8 +110,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Yes, Cancel',
-                style: TextStyle(color: Colors.red)),
+            child:
+                const Text('Yes, Cancel', style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -112,8 +161,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, controller.text),
-                child: const Text('Reject',
-                    style: TextStyle(color: Colors.red)),
+                child:
+                    const Text('Reject', style: TextStyle(color: Colors.red)),
               ),
             ],
           );
@@ -132,7 +181,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       _loadOrder();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Order $newStatus')),
+          SnackBar(
+            content: Text('Order $newStatus'),
+            backgroundColor: AppColors.forestGreen,
+          ),
         );
       }
     } catch (e) {
@@ -149,7 +201,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     return Scaffold(
       backgroundColor: AppColors.softCream,
       appBar: AppBar(
-        title: Text(_order != null ? '#${_order!.orderNumber}' : 'Order Detail'),
+        title:
+            Text(_order != null ? '#${_order!.orderNumber}' : 'Order Detail'),
         backgroundColor: AppColors.forestGreen,
         foregroundColor: Colors.white,
       ),
@@ -180,6 +233,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildStatusBadge(),
+                        if (widget.isCustomer && _order!.hasPickupBarcode) ...[
+                          const SizedBox(height: 20),
+                          _buildCustomerPickupBarcode(),
+                        ],
+                        if (!widget.isCustomer && _order!.hasPickupBarcode) ...[
+                          const SizedBox(height: 20),
+                          _buildMerchantPickupCodeCard(),
+                        ],
+                        const SizedBox(height: 20),
+                        _buildPaymentSection(),
                         const SizedBox(height: 20),
                         _buildItems(),
                         const SizedBox(height: 20),
@@ -197,6 +260,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         ],
                         const SizedBox(height: 24),
                         _buildActions(),
+                        if (widget.isCustomer && _order!.merchant != null) ...[
+                          const SizedBox(height: 12),
+                          _buildMerchantFeedbackButton(),
+                        ],
                         const SizedBox(height: 24),
                       ],
                     ),
@@ -239,11 +306,374 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            _getStatusDescription(order.status),
-            style: TextStyle(fontSize: 12, color: color.withValues(alpha: 0.8)),
+            _getStatusDescription(order),
+            style: TextStyle(fontSize: 12, color: color.withValues(alpha: 0.85)),
             textAlign: TextAlign.center,
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCustomerPickupBarcode() {
+    final order = _order!;
+    final code = order.pickupCode ?? order.orderNumber;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.forestGreen.withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        children: [
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.qr_code_scanner, color: AppColors.forestGreen),
+              SizedBox(width: 8),
+              Text(
+                'Order Accepted • Pickup Barcode',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.deepGreen,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey[200]!),
+            ),
+            child: QrImageView(
+              data: 'SAVEFOOD-PICKUP|$code|${order.orderNumber}',
+              version: QrVersions.auto,
+              size: 180,
+              eyeStyle: const QrEyeStyle(
+                eyeShape: QrEyeShape.square,
+                color: AppColors.deepGreen,
+              ),
+              dataModuleStyle: const QrDataModuleStyle(
+                dataModuleShape: QrDataModuleShape.square,
+                color: AppColors.deepGreen,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.forestGreen.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              code,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.5,
+                color: AppColors.forestGreen,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Show this barcode to the merchant when picking up your order.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMerchantPickupCodeCard() {
+    final code = _order!.pickupCode!;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.forestGreen.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.forestGreen.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.qr_code_2,
+                color: AppColors.forestGreen, size: 28),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Pickup Verification Code',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.deepGreen,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  code,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                    color: AppColors.forestGreen,
+                  ),
+                ),
+                Text(
+                  'Match with customer barcode before confirming pickup',
+                  style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPaymentSection() {
+    final order = _order!;
+    final paymentColor = order.paymentStatus == 'paid'
+        ? AppColors.forestGreen
+        : order.paymentStatus == 'waiting_verification'
+            ? Colors.blue
+            : AppColors.accentOrange;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Payment',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: AppColors.deepGreen,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey[200]!),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        order.isQris ? Icons.qr_code_2 : Icons.payments_outlined,
+                        color: AppColors.forestGreen,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        order.paymentMethodLabel,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.deepGreen,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: paymentColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      order.paymentStatusLabel,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: paymentColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              // Customer QRIS barcode + upload proof when pending
+              if (widget.isCustomer &&
+                  order.isQris &&
+                  order.status == 'pending') ...[
+                const Divider(height: 24),
+                Center(
+                  child: Column(
+                    children: [
+                      const Text(
+                        'Scan QRIS Barcode to Pay',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.deepGreen,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        PriceFormatter.format(order.totalAmount),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.forestGreen,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.grey[300]!),
+                        ),
+                        child: QrImageView(
+                          data:
+                              'ID.CO.QRIS.SAVEFOOD|${order.orderNumber}|${order.totalAmount.toInt()}',
+                          version: QrVersions.auto,
+                          size: 180,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'After scanning & paying, upload your payment receipt so the merchant can accept your order.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                      ),
+                      const SizedBox(height: 14),
+                      if (_selectedProofPath != null) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.file(
+                            File(_selectedProofPath!),
+                            height: 140,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ] else if (order.hasPaymentProof) ...[
+                        _buildNetworkProofPreview(order.paymentProof!),
+                        const SizedBox(height: 10),
+                      ],
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: _isUploadingProof
+                              ? null
+                              : _pickAndUploadPaymentProof,
+                          icon: _isUploadingProof
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(Icons.upload_file),
+                          label: Text(
+                            order.hasPaymentProof
+                                ? 'Re-upload Payment Proof'
+                                : 'Upload Payment Proof',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
+              // Merchant view of QRIS proof
+              if (!widget.isCustomer && order.isQris) ...[
+                const Divider(height: 24),
+                if (order.hasPaymentProof) ...[
+                  const Text(
+                    'Customer Payment Proof',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.deepGreen,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  _buildNetworkProofPreview(order.paymentProof!),
+                ] else if (order.status == 'pending') ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.accentOrange.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.info_outline,
+                            color: AppColors.accentOrange, size: 18),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Waiting for customer to upload QRIS payment proof before you can accept.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.accentOrange,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNetworkProofPreview(String path) {
+    final imageUrl = '${ApiConstants.storageBaseUrl}/$path';
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Image.network(
+        imageUrl,
+        height: 180,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Container(
+          height: 90,
+          width: double.infinity,
+          color: Colors.grey[100],
+          alignment: Alignment.center,
+          child: Text(
+            'Payment proof uploaded ($path)',
+            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+          ),
+        ),
       ),
     );
   }
@@ -267,17 +697,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
-  String _getStatusDescription(String status) {
+  String _getStatusDescription(OrderModel order) {
     if (widget.isCustomer) {
-      switch (status) {
+      switch (order.status) {
         case 'pending':
+          if (order.isQris && order.paymentStatus == 'unpaid') {
+            return 'Please scan QRIS & upload your payment proof below';
+          }
+          if (order.isQris && order.paymentStatus == 'waiting_verification') {
+            return 'Payment proof sent! Waiting for merchant confirmation';
+          }
           return 'Waiting for merchant to accept your order';
         case 'accepted':
-          return 'Merchant is preparing your order';
+          return 'Order accepted! Show your pickup barcode when collecting';
         case 'ready':
-          return 'Your order is ready! Go pick it up';
+          return 'Your order is ready! Show your pickup barcode at store';
         case 'picked_up':
-          return 'Order completed. Thank you!';
+          return 'Order completed. Thank you for rescuing food!';
         case 'rejected':
           return 'Merchant rejected your order';
         case 'cancelled':
@@ -286,13 +722,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           return '';
       }
     } else {
-      switch (status) {
+      switch (order.status) {
         case 'pending':
-          return 'New order — accept or reject';
+          if (order.isQris && order.paymentStatus == 'unpaid') {
+            return 'Waiting for customer QRIS payment proof';
+          }
+          if (order.isQris && order.paymentStatus == 'waiting_verification') {
+            return 'QRIS proof received — verify payment and accept order';
+          }
+          return 'New COD order — accept or reject';
         case 'accepted':
           return 'Prepare the order for pickup';
         case 'ready':
-          return 'Waiting for customer to pick up';
+          return 'Waiting for customer to show barcode & pick up';
         case 'picked_up':
           return 'Order completed';
         case 'rejected':
@@ -566,8 +1008,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           child: OutlinedButton.icon(
             onPressed: _cancelOrder,
             icon: const Icon(Icons.cancel_outlined, color: Colors.red),
-            label: const Text('Cancel Order',
-                style: TextStyle(color: Colors.red)),
+            label:
+                const Text('Cancel Order', style: TextStyle(color: Colors.red)),
             style: OutlinedButton.styleFrom(
               side: const BorderSide(color: Colors.red),
               padding: const EdgeInsets.symmetric(vertical: 14),
@@ -583,6 +1025,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
     // Merchant actions
     final actions = <Widget>[];
+    final awaitingQrisProof =
+        order.isQris && order.paymentStatus == 'unpaid';
 
     if (order.status == 'pending') {
       actions.addAll([
@@ -596,14 +1040,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child:
-                const Text('Reject', style: TextStyle(color: Colors.red)),
+            child: const Text('Reject', style: TextStyle(color: Colors.red)),
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: ElevatedButton(
-            onPressed: () => _updateStatus('accepted'),
+            onPressed: awaitingQrisProof ? null : () => _updateStatus('accepted'),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.forestGreen,
               foregroundColor: Colors.white,
@@ -657,5 +1100,33 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (actions.isEmpty) return const SizedBox.shrink();
 
     return Row(children: actions);
+  }
+
+  Widget _buildMerchantFeedbackButton() {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => MerchantPublicScreen(
+                merchantId: _order!.merchant!.id,
+                orderId: _order!.id,
+              ),
+            ),
+          );
+        },
+        icon: const Icon(Icons.rate_review_outlined,
+            color: AppColors.forestGreen),
+        label: const Text('Review or Report Merchant'),
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+    );
   }
 }

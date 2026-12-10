@@ -165,4 +165,8 @@ class MerchantService {
 
     return await _api.put('/merchant/profile', body: body, auth: true);
   }
+
+  Future<Map<String, dynamic>> getMyReviews() async {
+    return await _api.get('/merchant/reviews', auth: true);
+  }
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:savefood/core/constants/app_colors.dart';
+import 'package:savefood/features/customer/customer_favorites_screen.dart';
 import 'package:savefood/features/customer/customer_home_screen.dart';
+import 'package:savefood/features/customer/customer_profile_screen.dart';
 import 'package:savefood/features/order/order_history_screen.dart';
 
 class CustomerMainScreen extends StatefulWidget {
@@ -15,7 +17,9 @@ class _CustomerMainScreenState extends State<CustomerMainScreen> {
 
   final _screens = const [
     CustomerHomeScreen(),
+    CustomerFavoritesScreen(),
     OrderHistoryScreen(isCustomer: true),
+    CustomerProfileScreen(),
   ];
 
   @override
@@ -37,9 +41,19 @@ class _CustomerMainScreenState extends State<CustomerMainScreen> {
             label: 'Home',
           ),
           BottomNavigationBarItem(
+            icon: Icon(Icons.favorite_outline),
+            activeIcon: Icon(Icons.favorite),
+            label: 'Favorites',
+          ),
+          BottomNavigationBarItem(
             icon: Icon(Icons.receipt_long_outlined),
             activeIcon: Icon(Icons.receipt_long),
             label: 'Orders',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline),
+            activeIcon: Icon(Icons.person),
+            label: 'Profile',
           ),
         ],
       ),

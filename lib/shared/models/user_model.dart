@@ -18,9 +18,9 @@ class UserModel {
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
       id: json['id'],
-      name: json['name'],
-      email: json['email'],
-      role: json['role'],
+      name: json['name'] ?? '',
+      email: json['email'] ?? '',
+      role: json['role'] ?? 'customer',
       phone: json['phone'],
       merchantProfile: json['merchant_profile'] != null
           ? MerchantProfileModel.fromJson(json['merchant_profile'])

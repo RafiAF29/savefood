@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:savefood/core/constants/app_colors.dart';
-import 'package:savefood/features/order/order_service.dart';
 import 'package:savefood/features/order/order_detail_screen.dart';
+import 'package:savefood/features/order/order_service.dart';
 import 'package:savefood/shared/models/food_model.dart';
 import 'package:savefood/shared/widgets/food_card.dart';
 import 'package:savefood/shared/widgets/sf_button.dart';
@@ -24,11 +24,13 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final OrderService _orderService = OrderService();
   final _notesController = TextEditingController();
+  String _paymentMethod = 'qris'; // 'qris' or 'cod'
   bool _isLoading = false;
 
   double get _subtotal => widget.food.discountedPrice * widget.quantity;
   double get _savings =>
-      (widget.food.originalPrice - widget.food.discountedPrice) * widget.quantity;
+      (widget.food.originalPrice - widget.food.discountedPrice) *
+      widget.quantity;
 
   @override
   void dispose() {
@@ -47,13 +49,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             'quantity': widget.quantity,
           }
         ],
+        paymentMethod: _paymentMethod,
         notes: _notesController.text.trim().isEmpty
             ? null
             : _notesController.text.trim(),
       );
 
       if (mounted) {
-        // Replace checkout with order detail
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
@@ -65,8 +67,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         );
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Order placed successfully! 🎉'),
+          SnackBar(
+            content: Text(
+              _paymentMethod == 'qris'
+                  ? 'Order placed! Scan QRIS and upload payment proof.'
+                  : 'Order placed! Pay cash at pickup.',
+            ),
             backgroundColor: AppColors.forestGreen,
           ),
         );
@@ -271,6 +277,33 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               const SizedBox(height: 20),
             ],
 
+            // Payment Method Selection
+            const Text(
+              'Payment Method',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: AppColors.deepGreen,
+              ),
+            ),
+            const SizedBox(height: 12),
+            _PaymentOptionTile(
+              icon: Icons.qr_code_2,
+              title: 'QRIS',
+              subtitle: 'Scan QRIS barcode & upload payment proof',
+              selected: _paymentMethod == 'qris',
+              onTap: () => setState(() => _paymentMethod = 'qris'),
+            ),
+            const SizedBox(height: 10),
+            _PaymentOptionTile(
+              icon: Icons.payments_outlined,
+              title: 'Cash at Pickup (COD)',
+              subtitle: 'Pay directly in cash when picking up your food',
+              selected: _paymentMethod == 'cod',
+              onTap: () => setState(() => _paymentMethod = 'cod'),
+            ),
+            const SizedBox(height: 20),
+
             // Notes
             const Text(
               'Notes (optional)',
@@ -299,6 +332,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               child: Column(
                 children: [
                   _PriceRow(
+                    label: 'Payment Method',
+                    value: _paymentMethod == 'qris' ? 'QRIS' : 'Cash (COD)',
+                  ),
+                  const SizedBox(height: 8),
+                  _PriceRow(
                     label: 'Subtotal',
                     value: PriceFormatter.format(_subtotal),
                   ),
@@ -321,12 +359,95 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
             // Place order button
             SfButton(
-              text: 'Place Order',
+              text: _paymentMethod == 'qris'
+                  ? 'Place Order & Pay via QRIS'
+                  : 'Place Order (Pay Cash)',
               onPressed: _placeOrder,
               isLoading: _isLoading,
+              width: double.infinity,
               icon: Icons.check_circle_outline,
             ),
             const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PaymentOptionTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _PaymentOptionTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.forestGreen.withValues(alpha: 0.06)
+              : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected ? AppColors.forestGreen : Colors.grey[300]!,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: selected
+                    ? AppColors.forestGreen
+                    : AppColors.forestGreen.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                icon,
+                color: selected ? Colors.white : AppColors.forestGreen,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      color: AppColors.deepGreen,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              selected ? Icons.radio_button_checked : Icons.radio_button_off,
+              color: selected ? AppColors.forestGreen : Colors.grey[400],
+            ),
           ],
         ),
       ),

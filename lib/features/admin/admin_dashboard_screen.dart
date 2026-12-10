@@ -123,6 +123,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (_stats!.pendingReports > 0) ...[
+                          _buildPendingReportsBanner(),
+                          const SizedBox(height: 12),
+                        ],
                         if (_stats!.unverifiedMerchants > 0) ...[
                           _buildVerificationBanner(),
                           const SizedBox(height: 20),
@@ -156,6 +160,48 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               onPressed: _loadStats,
               child: const Text('Retry'),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPendingReportsBanner() {
+    final count = _stats!.pendingReports;
+    return InkWell(
+      onTap: () => widget.onNavigateTab?.call(2),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.error.withValues(alpha: 0.09),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: AppColors.error.withValues(alpha: 0.35),
+          ),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.flag_outlined, color: AppColors.error, size: 28),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$count Merchant Report${count > 1 ? 's' : ''} Pending',
+                    style: AppTypography.labelLarge.copyWith(
+                      color: AppColors.error,
+                    ),
+                  ),
+                  Text(
+                    'Tap to inspect customer reports & take action',
+                    style: AppTypography.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: AppColors.error),
           ],
         ),
       ),
@@ -305,6 +351,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return Column(
       children: [
         _ActionRow(
+          icon: Icons.flag_outlined,
+          title: 'Inspect Merchant Reports',
+          subtitle: 'Review customer reports against merchants (${_stats?.pendingReports ?? 0} pending)',
+          onTap: () => widget.onNavigateTab?.call(2),
+        ),
+        const SizedBox(height: 10),
+        _ActionRow(
           icon: Icons.verified_user_outlined,
           title: 'Verify Merchants',
           subtitle: 'Approve or revoke business verification',
@@ -315,14 +368,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           icon: Icons.restaurant_menu_outlined,
           title: 'Moderate Food Listings',
           subtitle: 'Hide or remove inappropriate listings',
-          onTap: () => widget.onNavigateTab?.call(2),
+          onTap: () => widget.onNavigateTab?.call(3),
         ),
         const SizedBox(height: 10),
         _ActionRow(
           icon: Icons.manage_accounts_outlined,
           title: 'Manage Users',
           subtitle: 'Browse customers and merchant accounts',
-          onTap: () => widget.onNavigateTab?.call(3),
+          onTap: () => widget.onNavigateTab?.call(4),
         ),
       ],
     );

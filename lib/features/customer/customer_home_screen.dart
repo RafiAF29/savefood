@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:savefood/core/constants/app_colors.dart';
 import 'package:savefood/core/theme/app_typography.dart';
 import 'package:savefood/features/authentication/auth_service.dart';
-import 'package:savefood/features/authentication/login_screen.dart';
+import 'package:savefood/features/customer/customer_profile_screen.dart';
 import 'package:savefood/features/food/food_service.dart';
 import 'package:savefood/features/food/food_catalog_screen.dart';
 import 'package:savefood/features/food/food_detail_screen.dart';
@@ -146,12 +146,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             ),
             GestureDetector(
               onTap: () async {
-                await _authService.logout();
-                if (mounted) {
-                  Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
-                    (route) => false,
-                  );
+                final updated = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const CustomerProfileScreen(),
+                  ),
+                );
+                if (updated == true && mounted) {
+                  _loadData();
                 }
               },
               child: Container(

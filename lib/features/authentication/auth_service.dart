@@ -70,4 +70,18 @@ class AuthService {
       return null;
     }
   }
+
+  Future<UserModel> updateProfile({
+    required String name,
+    String? phone,
+  }) async {
+    final body = <String, dynamic>{
+      'name': name,
+      'phone': phone,
+    };
+
+    final response = await _api.put('/user/profile', body: body, auth: true);
+    await TokenStorage.saveUserJson(jsonEncode(response['user']));
+    return UserModel.fromJson(response['user']);
+  }
 }

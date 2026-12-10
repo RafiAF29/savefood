@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:savefood/features/admin/admin_service.dart';
+import 'package:savefood/shared/models/feedback_model.dart';
 import 'package:savefood/shared/models/food_model.dart';
 import 'package:savefood/shared/models/order_model.dart';
 import 'package:savefood/shared/models/user_model.dart';
@@ -112,6 +113,61 @@ void main() {
       expect(order.isActive, isTrue);
       expect(order.items.length, 1);
       expect(order.items.first.foodName, 'Roti Sobek');
+    });
+
+    test('parses QRIS payment fields and pickup barcode readiness', () {
+      final order = OrderModel.fromJson({
+        'id': 10,
+        'order_number': 'SF-20261211-XYZ999',
+        'customer_id': 4,
+        'merchant_id': 2,
+        'status': 'accepted',
+        'total_amount': '25000.00',
+        'payment_method': 'qris',
+        'payment_status': 'paid',
+        'payment_proof': 'payment-proofs/proof.jpg',
+        'pickup_code': 'PU-1234ABCD',
+        'created_at': '2026-12-11T00:00:00Z',
+        'items': [],
+      });
+
+      expect(order.isQris, isTrue);
+      expect(order.paymentMethodLabel, 'QRIS');
+      expect(order.paymentStatusLabel, 'Paid');
+      expect(order.hasPaymentProof, isTrue);
+      expect(order.hasPickupBarcode, isTrue);
+      expect(order.pickupCode, 'PU-1234ABCD');
+    });
+  });
+
+  group('Feedback & Report Models', () {
+    test('parses MerchantReviewModel and MerchantReportModel', () {
+      final review = MerchantReviewModel.fromJson({
+        'id': 1,
+        'customer_id': 3,
+        'merchant_id': 2,
+        'rating': 5,
+        'comment': 'Mantap!',
+        'customer': {'id': 3, 'name': 'Budi'},
+        'created_at': '2026-12-11T00:00:00Z',
+      });
+      expect(review.customerName, 'Budi');
+      expect(review.rating, 5);
+
+      final report = MerchantReportModel.fromJson({
+        'id': 5,
+        'customer_id': 3,
+        'merchant_id': 2,
+        'reason': 'Expired food',
+        'description': 'Stale bread',
+        'status': 'pending',
+        'customer': {'id': 3, 'name': 'Budi', 'email': 'budi@test.com'},
+        'merchant': {'id': 2, 'name': 'Bakery Owner'},
+        'created_at': '2026-12-11T00:00:00Z',
+      });
+      expect(report.customer?.name, 'Budi');
+      expect(report.merchant?.name, 'Bakery Owner');
+      expect(report.statusLabel, 'Pending');
     });
   });
 

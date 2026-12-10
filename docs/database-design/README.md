@@ -86,9 +86,14 @@ Transaksi pickup antara customer dan satu merchant.
 | `merchant_id` | BIGINT UNSIGNED | FK -> `users.id` (CASCADE) | Penjual |
 | `status` | ENUM(`pending`, `accepted`, `ready`, `picked_up`, `rejected`, `cancelled`) | DEFAULT `pending` | Status pemesanan |
 | `total_amount` | DECIMAL(12, 2) | NOT NULL | Total nominal transaksi |
+| `payment_method` | ENUM(`qris`, `cod`) | DEFAULT `cod` | Metode pembayaran |
+| `payment_status` | ENUM(`unpaid`, `waiting_verification`, `paid`, `pay_at_pickup`) | DEFAULT `pay_at_pickup` | Status pembayaran |
+| `payment_proof` | VARCHAR(255) | NULLABLE | Path gambar bukti bayar QRIS |
+| `payment_submitted_at` | TIMESTAMP | NULLABLE | Waktu upload bukti bayar |
 | `notes` | TEXT | NULLABLE | Catatan pembeli |
 | `rejection_reason` | TEXT | NULLABLE | Alasan penolakan merchant |
 | `pickup_time` | TIMESTAMP | NULLABLE | Waktu konfirmasi pickup selesai |
+| `pickup_code` | VARCHAR(255) | UNIQUE, NULLABLE | Kode unik barcode verifikasi pickup saat order di-ACC |
 | `created_at` / `updated_at` | TIMESTAMP | NULLABLE | Timestamp |
 
 Indexes: `(customer_id, status)`, `(merchant_id, status)`.
@@ -107,7 +112,47 @@ Detail item per order (snapshot nama dan harga saat transaksi).
 | `subtotal` | DECIMAL(12, 2) | NOT NULL | `quantity * unit_price` |
 | `created_at` / `updated_at` | TIMESTAMP | NULLABLE | Timestamp |
 
-### 7. `personal_access_tokens`
+### 7. `favorites`
+Menyimpan makanan dan merchant favorit milik customer.
+
+| Column | Type | Attributes | Description |
+|--------|------|------------|-------------|
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | ID favorit |
+| `user_id` | BIGINT UNSIGNED | FK -> `users.id` (CASCADE) | ID customer |
+| `food_listing_id` | BIGINT UNSIGNED | NULLABLE, FK -> `food_listings.id` (CASCADE) | Makanan favorit |
+| `merchant_id` | BIGINT UNSIGNED | NULLABLE, FK -> `users.id` (CASCADE) | Merchant favorit |
+| `created_at` / `updated_at` | TIMESTAMP | NULLABLE | Timestamp |
+
+### 8. `merchant_reviews`
+Ulasan dan rating bintang (1–5) dari customer untuk merchant.
+
+| Column | Type | Attributes | Description |
+|--------|------|------------|-------------|
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | ID ulasan |
+| `customer_id` | BIGINT UNSIGNED | FK -> `users.id` (CASCADE) | Customer pengulas |
+| `merchant_id` | BIGINT UNSIGNED | FK -> `users.id` (CASCADE) | Merchant yang diulas |
+| `order_id` | BIGINT UNSIGNED | NULLABLE, FK -> `orders.id` (SET NULL) | Order terkait (opsional) |
+| `rating` | TINYINT UNSIGNED | NOT NULL | Rating 1–5 |
+| `comment` | TEXT | NULLABLE | Komentar ulasan |
+| `created_at` / `updated_at` | TIMESTAMP | NULLABLE | Timestamp |
+
+### 9. `merchant_reports`
+Laporan masalah terhadap merchant dari customer untuk ditinjau Admin.
+
+| Column | Type | Attributes | Description |
+|--------|------|------------|-------------|
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | ID laporan |
+| `customer_id` | BIGINT UNSIGNED | FK -> `users.id` (CASCADE) | Customer pelapor |
+| `merchant_id` | BIGINT UNSIGNED | FK -> `users.id` (CASCADE) | Merchant terlapor |
+| `reason` | VARCHAR(255) | NOT NULL | Alasan laporan |
+| `description` | TEXT | NOT NULL | Detail kronologi laporan |
+| `status` | ENUM(`pending`, `reviewed`, `resolved`, `dismissed`) | DEFAULT `pending` | Status investigasi admin |
+| `admin_notes` | TEXT | NULLABLE | Catatan keputusan admin |
+| `reviewed_by` | BIGINT UNSIGNED | NULLABLE, FK -> `users.id` (SET NULL) | Admin peninjau |
+| `reviewed_at` | TIMESTAMP | NULLABLE | Waktu peninjauan |
+| `created_at` / `updated_at` | TIMESTAMP | NULLABLE | Timestamp |
+
+### 10. `personal_access_tokens`
 Tabel token autentikasi **Laravel Sanctum** untuk session API mobile app.
 
 ## Business Rules & Data Integrity

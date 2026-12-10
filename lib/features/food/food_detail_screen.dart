@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:savefood/core/constants/app_colors.dart';
 import 'package:savefood/core/theme/app_typography.dart';
+import 'package:savefood/features/customer/customer_service.dart';
 import 'package:savefood/features/food/food_service.dart';
+import 'package:savefood/features/merchant/merchant_public_screen.dart';
 import 'package:savefood/features/order/checkout_screen.dart';
 import 'package:savefood/shared/models/food_model.dart';
 import 'package:savefood/shared/widgets/food_card.dart';
@@ -17,8 +19,10 @@ class FoodDetailScreen extends StatefulWidget {
 
 class _FoodDetailScreenState extends State<FoodDetailScreen> {
   final FoodService _foodService = FoodService();
+  final CustomerService _customerService = CustomerService();
   FoodListingModel? _food;
   bool _isLoading = true;
+  bool _isFavorited = false;
   int _quantity = 1;
 
   @override
@@ -30,12 +34,43 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
   Future<void> _loadFood() async {
     try {
       final food = await _foodService.getFoodDetail(widget.foodId);
+      bool fav = false;
+      try {
+        final favData = await _customerService.getFavorites();
+        fav = favData.favoriteFoodIds.contains(food.id);
+      } catch (_) {}
+
+      if (!mounted) return;
       setState(() {
         _food = food;
+        _isFavorited = fav;
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _toggleFavorite() async {
+    if (_food == null) return;
+    try {
+      final fav = await _customerService.toggleFoodFavorite(_food!.id);
+      if (!mounted) return;
+      setState(() => _isFavorited = fav);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            fav ? 'Saved to favorite foods' : 'Removed from favorites',
+          ),
+          backgroundColor: AppColors.forestGreen,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e')),
+      );
     }
   }
 
@@ -72,6 +107,17 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
             expandedHeight: 240,
             pinned: true,
             backgroundColor: AppColors.forestGreen,
+            foregroundColor: AppColors.white,
+            actions: [
+              IconButton(
+                onPressed: _toggleFavorite,
+                icon: Icon(
+                  _isFavorited ? Icons.favorite : Icons.favorite_border,
+                  color: _isFavorited ? AppColors.accentOrange : AppColors.white,
+                ),
+                tooltip: 'Favorite Food',
+              ),
+            ],
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
                 color: AppColors.forestGreen.withValues(alpha: 0.1),
@@ -131,22 +177,69 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                   Text(food.name, style: AppTypography.headingLarge),
                   const SizedBox(height: 8),
 
-                  // Merchant
-                  Row(
-                    children: [
-                      const Icon(Icons.store, size: 16, color: AppColors.secondaryText),
-                      const SizedBox(width: 6),
-                      Text(
-                        food.merchant?.businessName ?? food.merchant?.name ?? '',
-                        style: AppTypography.bodyMedium
-                            .copyWith(color: AppColors.secondaryText),
+                  // Merchant (tappable to open public store, reviews & report)
+                  if (food.merchant != null)
+                    InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => MerchantPublicScreen(
+                              merchantId: food.merchant!.id,
+                            ),
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: AppColors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.store,
+                                size: 18, color: AppColors.forestGreen),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          food.merchant?.businessName ??
+                                              food.merchant?.name ??
+                                              '',
+                                          style: AppTypography.labelMedium,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      if (food.merchant?.isVerified == true) ...[
+                                        const SizedBox(width: 4),
+                                        const Icon(Icons.verified,
+                                            size: 14,
+                                            color: AppColors.forestGreen),
+                                      ],
+                                    ],
+                                  ),
+                                  Text(
+                                    'View store, reviews & report',
+                                    style: AppTypography.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right,
+                                color: AppColors.secondaryText),
+                          ],
+                        ),
                       ),
-                      if (food.merchant?.isVerified == true) ...[
-                        const SizedBox(width: 4),
-                        const Icon(Icons.verified, size: 14, color: AppColors.forestGreen),
-                      ],
-                    ],
-                  ),
+                    ),
                   const SizedBox(height: 16),
 
                   // Price

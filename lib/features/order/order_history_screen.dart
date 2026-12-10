@@ -252,9 +252,34 @@ class _OrderTile extends StatelessWidget {
                   color: Colors.grey[500],
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  contactName,
-                  style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+                Expanded(
+                  child: Text(
+                    contactName,
+                    style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: order.isQris
+                        ? AppColors.forestGreen.withValues(alpha: 0.1)
+                        : Colors.grey[100],
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    order.isQris
+                        ? 'QRIS • ${order.paymentStatusLabel}'
+                        : 'COD',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: order.isQris
+                          ? AppColors.forestGreen
+                          : Colors.grey[700],
+                    ),
+                  ),
                 ),
               ],
             ),

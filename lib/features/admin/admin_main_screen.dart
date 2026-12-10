@@ -3,6 +3,7 @@ import 'package:savefood/core/constants/app_colors.dart';
 import 'package:savefood/features/admin/admin_dashboard_screen.dart';
 import 'package:savefood/features/admin/admin_foods_screen.dart';
 import 'package:savefood/features/admin/admin_merchants_screen.dart';
+import 'package:savefood/features/admin/admin_reports_screen.dart';
 import 'package:savefood/features/admin/admin_users_screen.dart';
 
 class AdminMainScreen extends StatefulWidget {
@@ -24,6 +25,7 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
     final screens = [
       AdminDashboardScreen(onNavigateTab: _setTab),
       const AdminMerchantsScreen(),
+      const AdminReportsScreen(),
       const AdminFoodsScreen(),
       const AdminUsersScreen(),
     ];
@@ -48,6 +50,11 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
             icon: Icon(Icons.storefront_outlined),
             activeIcon: Icon(Icons.storefront),
             label: 'Merchants',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.flag_outlined),
+            activeIcon: Icon(Icons.flag),
+            label: 'Reports',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.fastfood_outlined),

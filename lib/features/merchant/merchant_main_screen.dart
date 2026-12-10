@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:savefood/core/constants/app_colors.dart';
 import 'package:savefood/features/merchant/merchant_dashboard_screen.dart';
+import 'package:savefood/features/merchant/merchant_reviews_screen.dart';
 import 'package:savefood/features/order/order_history_screen.dart';
 
 class MerchantMainScreen extends StatefulWidget {
@@ -16,6 +17,7 @@ class _MerchantMainScreenState extends State<MerchantMainScreen> {
   final _screens = const [
     MerchantDashboardScreen(),
     OrderHistoryScreen(isCustomer: false),
+    MerchantReviewsScreen(),
   ];
 
   @override
@@ -40,6 +42,11 @@ class _MerchantMainScreenState extends State<MerchantMainScreen> {
             icon: Icon(Icons.receipt_long_outlined),
             activeIcon: Icon(Icons.receipt_long),
             label: 'Orders',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.star_outline),
+            activeIcon: Icon(Icons.star),
+            label: 'Reviews',
           ),
         ],
       ),
