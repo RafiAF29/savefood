@@ -15,6 +15,8 @@ class SfTextField extends StatelessWidget {
   final int? maxLines;
   final bool enabled;
   final List<TextInputFormatter>? inputFormatters;
+  final TextInputAction? textInputAction;
+  final TextCapitalization textCapitalization;
 
   const SfTextField({
     super.key,
@@ -29,6 +31,8 @@ class SfTextField extends StatelessWidget {
     this.maxLines = 1,
     this.enabled = true,
     this.inputFormatters,
+    this.textInputAction,
+    this.textCapitalization = TextCapitalization.none,
   });
 
   @override
@@ -48,6 +52,8 @@ class SfTextField extends StatelessWidget {
           maxLines: maxLines,
           enabled: enabled,
           inputFormatters: inputFormatters,
+          textInputAction: textInputAction,
+          textCapitalization: textCapitalization,
           style: AppTypography.bodyMedium.copyWith(
             color: AppColors.primaryText,
           ),

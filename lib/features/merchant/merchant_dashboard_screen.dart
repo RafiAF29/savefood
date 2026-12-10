@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:savefood/core/constants/api_constants.dart';
 import 'package:savefood/core/constants/app_colors.dart';
 import 'package:savefood/core/network/token_storage.dart';
 import 'package:savefood/features/authentication/login_screen.dart';
@@ -556,11 +557,11 @@ class _MerchantFoodTile extends StatelessWidget {
                 color: AppColors.forestGreen.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: food.image != null
+              child: ApiConstants.resolveImageUrl(food.image) != null
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: Image.network(
-                        food.image!,
+                        ApiConstants.resolveImageUrl(food.image)!,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => const Icon(
                           Icons.restaurant,

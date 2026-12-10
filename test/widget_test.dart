@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:savefood/features/authentication/login_screen.dart';
+import 'package:savefood/features/merchant/merchant_food_form_screen.dart';
 import 'package:savefood/main.dart';
+import 'package:savefood/shared/models/food_model.dart';
 import 'package:savefood/shared/widgets/food_card.dart';
 import 'package:savefood/shared/widgets/sf_button.dart';
 import 'package:savefood/shared/widgets/sf_text_field.dart';
@@ -102,5 +104,49 @@ void main() {
 
     expect(find.text('Email is required'), findsOneWidget);
     expect(find.text('Password is required'), findsOneWidget);
+  });
+
+  testWidgets('MerchantFoodFormScreen allows typing and opening date picker even with past deadline',
+      (WidgetTester tester) async {
+    final expiredFood = FoodListingModel(
+      id: 1,
+      merchantId: 2,
+      categoryId: 1,
+      name: 'Old Bread',
+      description: 'Old description',
+      originalPrice: 30000,
+      discountedPrice: 15000,
+      stock: 5,
+      pickupDeadline: DateTime.now().subtract(const Duration(days: 2)),
+      isActive: true,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MerchantFoodFormScreen(food: expiredFood),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Verify fields accept text input
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Old Bread'),
+      'Fresh Croissant',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Old description'),
+      'Warm butter croissant',
+    );
+    expect(find.text('Fresh Croissant'), findsOneWidget);
+    expect(find.text('Warm butter croissant'), findsOneWidget);
+
+    // Scroll down to deadline picker and open date picker
+    final calendarIcon = find.byIcon(Icons.edit_calendar);
+    await tester.ensureVisible(calendarIcon);
+    await tester.tap(calendarIcon);
+    await tester.pumpAndSettle();
+
+    // DatePicker dialog must appear cleanly without assertion error
+    expect(find.byType(DatePickerDialog), findsOneWidget);
   });
 }

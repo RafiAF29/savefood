@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:savefood/core/constants/api_constants.dart';
 import 'package:savefood/core/constants/app_colors.dart';
 import 'package:savefood/core/theme/app_typography.dart';
 import 'package:savefood/features/customer/customer_service.dart';
@@ -119,11 +120,21 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
               ),
             ],
             flexibleSpace: FlexibleSpaceBar(
-              background: Container(
-                color: AppColors.forestGreen.withValues(alpha: 0.1),
-                child: const Icon(Icons.restaurant,
-                    size: 80, color: AppColors.forestGreen),
-              ),
+              background: ApiConstants.resolveImageUrl(food.image) != null
+                  ? Image.network(
+                      ApiConstants.resolveImageUrl(food.image)!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Container(
+                        color: AppColors.forestGreen.withValues(alpha: 0.1),
+                        child: const Icon(Icons.restaurant,
+                            size: 80, color: AppColors.forestGreen),
+                      ),
+                    )
+                  : Container(
+                      color: AppColors.forestGreen.withValues(alpha: 0.1),
+                      child: const Icon(Icons.restaurant,
+                          size: 80, color: AppColors.forestGreen),
+                    ),
             ),
           ),
 
