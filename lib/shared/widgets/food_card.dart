@@ -18,6 +18,7 @@ class FoodCard extends StatelessWidget {
   final int discountPercentage;
   final int stock;
   final String pickupTimeLeft;
+  final String? imageUrl;
   final VoidCallback? onTap;
 
   const FoodCard({
@@ -29,6 +30,7 @@ class FoodCard extends StatelessWidget {
     required this.discountPercentage,
     required this.stock,
     required this.pickupTimeLeft,
+    this.imageUrl,
     this.onTap,
   });
 
@@ -57,11 +59,26 @@ class FoodCard extends StatelessWidget {
                       top: Radius.circular(12),
                     ),
                   ),
-                  child: const Icon(
-                    Icons.restaurant,
-                    size: 40,
-                    color: AppColors.forestGreen,
-                  ),
+                  child: imageUrl != null
+                      ? ClipRRect(
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(12),
+                          ),
+                          child: Image.network(
+                            imageUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.restaurant,
+                              size: 40,
+                              color: AppColors.forestGreen,
+                            ),
+                          ),
+                        )
+                      : const Icon(
+                          Icons.restaurant,
+                          size: 40,
+                          color: AppColors.forestGreen,
+                        ),
                 ),
                 // Discount badge
                 Positioned(

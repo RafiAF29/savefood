@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:savefood/core/constants/api_constants.dart';
 import 'package:savefood/core/constants/app_colors.dart';
 import 'package:savefood/core/theme/app_typography.dart';
 import 'package:savefood/features/food/food_service.dart';
@@ -175,6 +176,7 @@ class _FoodCatalogScreenState extends State<FoodCatalogScreen> {
                             discountPercentage: food.discountPercentage,
                             stock: food.stock,
                             pickupTimeLeft: food.pickupTimeLeft,
+                            imageUrl: ApiConstants.resolveImageUrl(food.image),
                             onTap: () {
                               Navigator.push(
                                 context,
